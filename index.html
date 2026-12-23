@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS:GO – CS2 图池变动时间线</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- 顶部标题栏：复刻 HLTV Roster timeline 顶部外栏结构 -->
+    <header class="page-header">
+      <div class="header-left">
+        <h1 class="page-title">CS:GO – CS2 图池变动时间线</h1>
+        <p class="page-subtitle">
+          从 2013 年首届 Major 到 2026 年底，11 张进过服役池的地图与历次换图记录
+        </p>
+      </div>
+      <div class="timeframe-group" role="tablist" aria-label="时间跨度筛选">
+        <button type="button" class="tf-btn" data-range="last-year" role="tab" aria-selected="false">近一年</button>
+        <button type="button" class="tf-btn" data-range="cs2" role="tab" aria-selected="false">CS2 时期</button>
+        <button type="button" class="tf-btn" data-range="csgo" role="tab" aria-selected="false">CS:GO 时期</button>
+        <button type="button" class="tf-btn is-active" data-range="all" role="tab" aria-selected="true">全部时期</button>
+      </div>
+    </header>
+
+    <!-- 主时间线卡片（核心 HLTV 风格横向滚动区） -->
+    <section class="hltv-card timeline-card" aria-label="地图池变动时间线">
+      <!-- 卡片顶部精简工具条：图例 + 排序 + 缩放 + 标记开关 -->
+      <div class="timeline-toolbar">
+        <div class="legend-list" aria-label="状态图例">
+          <span class="legend-item">
+            <span class="legend-swatch swatch-active"></span>
+            现役服役
+          </span>
+          <span class="legend-item">
+            <span class="legend-swatch swatch-reserve"></span>
+            后备 / 常规竞技
+          </span>
+          <span class="legend-item">
+            <span class="legend-swatch swatch-other"></span>
+            大行动 / 搭档
+          </span>
+          <span class="legend-item">
+            <span class="legend-swatch swatch-empty"></span>
+            未上线或下架
+          </span>
+        </div>
+
+        <div class="toolbar-controls">
+          <label class="control-inline" title="调整左侧地图排列顺序">
+            <span class="control-label">排序</span>
+            <select id="sortSelect" class="hltv-select">
+              <option value="active-first" selected>现役优先</option>
+              <option value="tenure">服役总时长</option>
+              <option value="debut">首次服役时间</option>
+              <option value="alpha">英文名 A–Z</option>
+            </select>
+          </label>
+
+          <div class="density-group" id="densityGroup" role="group" aria-label="横向缩放比例">
+            <button type="button" class="density-btn" data-density="compact" title="缩小跨度，方便总览">紧凑</button>
+            <button type="button" class="density-btn is-active" data-density="standard" title="默认月度间距">标准</button>
+            <button type="button" class="density-btn" data-density="wide" title="展开逐月细节">月度</button>
+          </div>
+
+          <label class="toggle-chip" title="在底部标出每次官方换图节点">
+            <input type="checkbox" id="toggleChanges" checked />
+            <span>换图节点</span>
+          </label>
+          <label class="toggle-chip" title="在底部叠加 25 届 Major 时间点">
+            <input type="checkbox" id="toggleMajors" />
+            <span>Major 标记</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 横向滚动主体：左侧固定地图列 + 右侧可拖拽/横滑时间轴 -->
+      <div class="timeline-viewport" id="timelineViewport">
+        <div class="timeline-matrix" id="timelineMatrix">
+          <!-- 左上角表头（双向吸顶吸左） -->
+          <div class="sticky-col sticky-corner">
+            <span class="corner-title">地图（11）</span>
+            <span class="corner-hint" id="scrollHint">可拖拽横滑</span>
+          </div>
+
+          <!-- 右上角年份与月份表头 -->
+          <div class="axis-header" id="axisHeader"></div>
+
+          <!-- 地图行与条形轨道由 app.js 渲染 -->
+          <div class="sticky-col sticky-names" id="mapNamesCol"></div>
+          <div class="tracks-canvas" id="tracksCanvas"></div>
+        </div>
+      </div>
+
+      <!-- 卡片底栏：快捷年份跳转 + 左右步进 + 当前视野日期 -->
+      <div class="timeline-footer">
+        <div class="year-jumps" id="yearJumps" aria-label="快速跳转年份"></div>
+        <div class="nav-right">
+          <span class="viewport-range" id="viewportRange">2013.01 – 2026.12</span>
+          <div class="scroll-arrows">
+            <button type="button" class="arrow-btn" id="scrollLeftBtn" aria-label="向左滚动">←</button>
+            <button type="button" class="arrow-btn" id="scrollRightBtn" aria-label="向右滚动">→</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 快捷信息条：点击时间线任意日期或地图时给出即时联动提示 -->
+    <div class="snapshot-strip" id="snapshotStrip" aria-live="polite">
+      <div class="strip-left">
+        <span class="strip-badge" id="stripEraBadge">CS2 现役 7 图</span>
+        <span class="strip-date" id="stripDate">2026 年 12 月 22 日</span>
+        <span class="strip-maps" id="stripMaps"></span>
+      </div>
+      <div class="strip-actions">
+        <a class="strip-news-link" id="stripNewsLink" href="#" target="_blank" rel="noopener noreferrer" hidden>HLTV 原文 ↗</a>
+        <button type="button" class="strip-link" id="openSnapshotBtn">在图池快照里细看 →</button>
+      </div>
+    </div>
+
+    <!-- 下方多标签详情卡片：换图记录 / 单图档案与榜单 / 任意日期图池快照 -->
+    <section class="hltv-card detail-card" aria-label="详细资料与图池检视">
+      <div class="detail-tabs" role="tablist">
+        <button type="button" class="detail-tab is-active" data-tab="changes" role="tab" aria-selected="true">
+          历次换图记录 <span class="tab-count" id="changesCount">15</span>
+        </button>
+        <button type="button" class="detail-tab" data-tab="profile" role="tab" aria-selected="false">
+          单图档案与服役榜
+        </button>
+        <button type="button" class="detail-tab" data-tab="snapshot" role="tab" aria-selected="false">
+          任意日期图池快照
+        </button>
+      </div>
+
+      <!-- Tab 1：历次换图记录（仿 HLTV Roster changes 流水表） -->
+      <div class="tab-panel is-active" id="panel-changes" role="tabpanel">
+        <div class="panel-bar">
+          <div class="filter-pills" id="eraFilterGroup">
+            <button type="button" class="pill-btn is-active" data-era="all">全部节点</button>
+            <button type="button" class="pill-btn" data-era="CS2">CS2 时期</button>
+            <button type="button" class="pill-btn" data-era="CS:GO">CS:GO 时期</button>
+          </div>
+          <button type="button" class="order-btn" id="changeOrderBtn" data-order="desc">
+            排序：最新在前 ↕
+          </button>
+        </div>
+        <div class="changes-list" id="changesList"></div>
+      </div>
+
+      <!-- Tab 2：单图档案与服役时长排行 -->
+      <div class="tab-panel" id="panel-profile" role="tabpanel">
+        <div class="profile-grid">
+          <div class="dossier-pane" id="mapDossier"></div>
+          <div class="ranking-pane">
+            <div class="pane-head">
+              <h2>历史服役总时长排行</h2>
+              <span class="pane-sub">按进出 Active Duty 与早年 Major 池累计天数</span>
+            </div>
+            <div class="ranking-list" id="tenureRanking"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3：任意日期图池快照（时间滑块） -->
+      <div class="tab-panel" id="panel-snapshot" role="tabpanel">
+        <div class="snapshot-controls">
+          <div class="snapshot-date-header">
+            <div>
+              <div class="snapshot-big-date" id="snapshotBigDate">2026 年 12 月 22 日</div>
+              <div class="snapshot-era-desc" id="snapshotEraDesc">CS2 时代 · 7 图现役服役池</div>
+            </div>
+            <div class="snapshot-quick-events" id="snapshotQuickEvents"></div>
+          </div>
+          <div class="slider-wrap">
+            <span class="slider-edge">2013.11</span>
+            <input type="range" id="snapshotSlider" class="hltv-slider" min="0" max="100" value="100" aria-label="拖动选择历史日期" />
+            <span class="slider-edge">2026.12</span>
+          </div>
+        </div>
+        <div class="snapshot-body" id="snapshotBody"></div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <p>
+        日期依据 Valve 官方更新日志与历届 Major 比赛图池整理，覆盖 2013 年 11 月 DreamHack 冬季赛至 2026 年 12 月 PGL 新加坡 Major。
+        蓝条为正式服役池（含早期 5 图 Major 阶段），粉条为游戏内 5v5 常规后备池，灰条为仅限大行动或搭档模式，空白代表当时未上线或正在重做下架。
+      </p>
+    </footer>
+  </div>
+
+  <!-- 悬浮提示层 -->
+  <div class="hltv-tooltip" id="tooltip" role="tooltip" aria-hidden="true"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
